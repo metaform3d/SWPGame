@@ -62,6 +62,34 @@ import Testing
         #expect(game.eggs.eggs[egg].y == Egg.baseY)
     }
 
+    /// At a normal frame rate, and at the longest frames the app allows.
+    @Test(arguments: [1 / 60, 0.2] as [Float])
+    func swoopingGrabbersStayInView(dt: Float) {
+        for seed in 0..<20 {
+            let game = Game(random: Random(seed: UInt64(seed)))
+            var entered = Set<Int>()
+            var seconds: Float = 0
+            while !game.isOver && seconds < 600 {
+                game.update(dt, Controls())
+                seconds += dt
+                for (i, grabber) in game.enemies.grabbers.grabbers.enumerated() {
+                    guard grabber.mode == .swooping || grabber.mode == .tracking else {
+                        entered.remove(i)
+                        continue
+                    }
+                    let p = grabber.position, low = Grabber.viewMin, high = Grabber.viewMax
+                    // They come in from above, at any x.
+                    let inView = p.x >= low.x - 1 && p.x <= high.x + 1 && p.y >= low.y - 1 && p.y <= high.y + 1
+                    if inView { entered.insert(i) }
+                    if entered.contains(i) && !inView {
+                        Issue.record("seed \(seed): grabber \(i) left the view at \(p)")
+                        return
+                    }
+                }
+            }
+        }
+    }
+
     @Test func springSettlesOnItsTarget() {
         var spring = Spring2D()
         for _ in 0..<600 { spring.step(to: [100, -40], dt) }

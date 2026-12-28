@@ -1,6 +1,6 @@
 import Jynx
 
-/// A mass on a damped spring that trails after a moving target. Not used by the game yet.
+/// A mass on a damped spring that trails after a moving target.
 struct Spring2D {
     private(set) var position: Vec2
     private(set) var velocity = Vec2.zero
@@ -17,14 +17,21 @@ struct Spring2D {
         self.mass = mass
     }
 
+    /// The longest step to take at once: a stiff spring flies apart if they are too long.
+    private static let maxStep: Float = 1 / 60
+
     /// Advances by `dt` seconds, and returns the mass's new position.
     @discardableResult
     mutating func step(to target: Vec2, _ dt: Float) -> Vec2 {
         guard dt > 0 else { return position }
-        let force = (target - position) * stiffness - velocity * damping
-        // Semi-implicit Euler: the new velocity moves the position.
-        velocity += force / mass * dt
-        position += velocity * dt
+        let count = max(1, (dt / Spring2D.maxStep).rounded(.up))
+        let step = dt / count
+        for _ in 0..<Int(count) {
+            let force = (target - position) * stiffness - velocity * damping
+            // Semi-implicit Euler: the new velocity moves the position.
+            velocity += force / mass * step
+            position += velocity * step
+        }
         return position
     }
 

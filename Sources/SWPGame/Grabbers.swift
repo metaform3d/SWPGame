@@ -16,8 +16,16 @@ struct Grabber {
     static let dt: Float = 0.2
     static let baseHealth: Float = 3.5
     static let descendSpeed: Float = 40
+    /// Where its position can be with the whole sprite in view.
+    static let viewMin = Vec2(48, 76)
+    static let viewMax = Vec2(Game.width - 48, Game.height - 8)
 
-    var position = Vec2.zero
+    /// Where its path has got to. The sprite trails about 0.1 s behind, on a spring that smooths
+    /// out sudden changes of speed (damped just enough not to bounce).
+    private var pathPosition = Vec2.zero
+    private var spring = Spring2D(stiffness: 200, damping: 40)
+    /// Where the sprite is.
+    var position: Vec2 { spring.position }
     var mode = Mode.inactive
     var health: Float = 0
     /// The path it is flying along, and how far along it is (0...1).
@@ -32,7 +40,8 @@ struct Grabber {
         mode = .swooping
         curve.p0 = [random.range(0, Game.width), -30]
         curve.p1 = [curve.p0.x, 30]
-        position = curve.p0
+        pathPosition = curve.p0
+        spring.teleport(to: pathPosition)
         burn = nil
         health = Grabber.baseHealth
         targetEgg = nil
@@ -59,7 +68,10 @@ struct Grabber {
     private mutating func nextDestination(_ random: Random) {
         // Carry on in the direction the last curve ended in.
         let direction = curve.p3 - curve.p2
-        curve.p1 = curve.p3 + direction * (random.centered() + 1)
+        // A curve stays within its control points, and the others are always in view.
+        curve.p1 = (curve.p3 + direction * (random.centered() + 1))
+            .elementwiseMax(Grabber.viewMin)
+            .elementwiseMin(Grabber.viewMax)
         curve.p0 = curve.p3
         if mode == .tracking {
             mode = .locked
@@ -74,6 +86,8 @@ struct Grabber {
 
     mutating func blast(_ delta: Float, _ eggs: inout EggControl, _ random: Random) {
         burn = random.biasedChoice(from: laserColors)
+        // The laser stops it dead. If it survives, it speeds up again smoothly.
+        spring.teleport(to: position)
         health -= delta
         if health <= 0 {
             deactivate(&eggs)
@@ -85,13 +99,15 @@ struct Grabber {
         case .inactive:
             break
         case .locked:
-            position.y += Grabber.descendSpeed * delta
+            pathPosition.y += Grabber.descendSpeed * delta
+            spring.step(to: pathPosition, delta)
             if position.y > Game.height - 20 {
                 mode = .grabbed
             }
         case .grabbed:
             guard let target = targetEgg else { preconditionFailure("grabbed without an egg") }
-            position.y -= Grabber.descendSpeed * delta
+            pathPosition.y -= Grabber.descendSpeed * delta
+            spring.step(to: pathPosition, delta)
             eggs.raise(target, to: position.y)
             if position.y < -5 {
                 eggs.steal(target)
@@ -100,7 +116,8 @@ struct Grabber {
             }
         case .swooping, .tracking:
             t += Grabber.dt * delta * speed
-            position = curve.point(at: t)
+            pathPosition = curve.point(at: min(t, 1))
+            spring.step(to: pathPosition, delta)
             if t > 1 {
                 nextDestination(random)
             }
