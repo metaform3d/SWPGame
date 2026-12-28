@@ -90,6 +90,26 @@ import Testing
         }
     }
 
+    @Test func grabberSpeedsUpAsItEscapes() throws {
+        let game = Game(random: Random(seed: 1))
+        /// Runs until an egg has been lifted to `y`, and returns how fast it is going up.
+        func climbSpeed(at y: Float) throws -> Float {
+            for _ in 0..<100_000 {
+                let before = game.eggs.eggs
+                game.update(dt, Controls())
+                if let i = before.indices.first(where: { before[$0].mode == .grab && before[$0].y < y }) {
+                    return (before[i].y - game.eggs.eggs[i].y) / dt
+                }
+            }
+            throw CancellationError()
+        }
+        let low = try climbSpeed(at: 600), middle = try climbSpeed(at: 350), high = try climbSpeed(at: 50)
+        #expect(low > Grabber.descendSpeed)
+        #expect(middle > low + 5)
+        #expect(high > middle + 5)
+        #expect(high < Grabber.escapeSpeed)
+    }
+
     @Test func springSettlesOnItsTarget() {
         var spring = Spring2D()
         for _ in 0..<600 { spring.step(to: [100, -40], dt) }

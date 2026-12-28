@@ -16,11 +16,13 @@ struct Grabber {
     static let dt: Float = 0.2
     static let baseHealth: Float = 3.5
     static let descendSpeed: Float = 40
+    /// It climbs with an egg at `descendSpeed` to begin with, rising to this at the top.
+    static let escapeSpeed: Float = 70
     /// Where its position can be with the whole sprite in view.
     static let viewMin = Vec2(48, 76)
     static let viewMax = Vec2(Game.width - 48, Game.height - 8)
 
-    /// Where its path has got to. The sprite trails about 0.1 s behind, on a spring that smooths
+    /// Where its path has got to. The sprite trails about 0.2 s behind, on a spring that smooths
     /// out sudden changes of speed (damped just enough not to bounce).
     private var pathPosition = Vec2.zero
     private var spring = Spring2D(stiffness: 200, damping: 40)
@@ -106,7 +108,9 @@ struct Grabber {
             }
         case .grabbed:
             guard let target = targetEgg else { preconditionFailure("grabbed without an egg") }
-            pathPosition.y -= Grabber.descendSpeed * delta
+            let climbed = 1 - pathPosition.y / Game.height
+            let climbSpeed = Grabber.descendSpeed + (Grabber.escapeSpeed - Grabber.descendSpeed) * climbed
+            pathPosition.y -= climbSpeed * delta
             spring.step(to: pathPosition, delta)
             eggs.raise(target, to: position.y)
             if position.y < -5 {
