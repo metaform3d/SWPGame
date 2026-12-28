@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:SWPGame}",
+            "name": "Debug SWPGame",
+            "target": "SWPGame",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug SWPGame"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:SWPGame}",
+            "name": "Release SWPGame",
+            "target": "SWPGame",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release SWPGame"
+        }
+    ]
+}
