@@ -1,10 +1,12 @@
 import Jynx
 
 /// What the player is holding down.
-struct Controls {
-    var left = false
-    var right = false
-    var fire = false
+struct Controls: OptionSet {
+    let rawValue: Int
+
+    static let left = Controls(rawValue: 1 << 0)
+    static let right = Controls(rawValue: 1 << 1)
+    static let fire = Controls(rawValue: 1 << 2)
 }
 
 struct Gun {
@@ -65,13 +67,13 @@ final class Game {
     func update(_ delta: Float, _ controls: Controls) {
         if isOver { return }
 
-        if controls.fire {
+        if controls.contains(.fire) {
             gun.fire(at: &enemies, random)
         } else {
             gun.ceaseFire(&enemies)
-            if controls.left {
+            if controls.contains(.left) {
                 gun.move(-Gun.speed * delta)
-            } else if controls.right {
+            } else if controls.contains(.right) {
                 gun.move(Gun.speed * delta)
             }
         }

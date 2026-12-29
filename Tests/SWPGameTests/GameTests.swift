@@ -10,7 +10,7 @@ import Testing
             let game = Game(random: Random(seed: UInt64(seed)))
             var seconds: Float = 0
             while !game.isOver && seconds < 3600 {
-                game.update(dt, Controls())
+                game.update(dt, [])
                 seconds += dt
             }
             #expect(game.isOver)
@@ -19,9 +19,9 @@ import Testing
 
     @Test func gunStopsAtTheEdges() {
         let game = Game(random: Random(seed: 1))
-        for _ in 0..<300 { game.update(dt, Controls(left: true)) }
+        for _ in 0..<300 { game.update(dt, .left) }
         #expect(game.gun.position.x == 50)
-        for _ in 0..<300 { game.update(dt, Controls(right: true)) }
+        for _ in 0..<300 { game.update(dt, .right) }
         #expect(game.gun.position.x == 1230)
     }
 
@@ -31,7 +31,7 @@ import Testing
         var frames = 0
         // High enough that the ray ends well above the gun.
         while !game.eggs.eggs.contains(where: { $0.mode == .grab && $0.y < 500 }) {
-            game.update(dt, Controls())
+            game.update(dt, [])
             frames += 1
             try #require(frames < 100_000)
         }
@@ -39,25 +39,25 @@ import Testing
         let grabber = try #require(game.enemies.grabbers.grabbers.firstIndex { $0.targetEgg == egg })
         let x = game.eggs.eggs[egg].x
         while abs(game.gun.position.x - x) > 10 {
-            game.update(dt, game.gun.position.x > x ? Controls(left: true) : Controls(right: true))
+            game.update(dt, game.gun.position.x > x ? .left : .right)
         }
 
-        game.update(dt, Controls(fire: true))
+        game.update(dt, .fire)
         #expect(game.gun.ray != nil)
         #expect(game.enemies.grabbers.grabbers[grabber].burn != nil)
         // Letting go clears the burn.
-        game.update(dt, Controls())
+        game.update(dt, [])
         #expect(game.gun.ray == nil)
         #expect(game.enemies.grabbers.grabbers[grabber].burn == nil)
 
         frames = 0
         while game.eggs.eggs[egg].mode == .grab {
-            game.update(dt, Controls(fire: true))
+            game.update(dt, .fire)
             frames += 1
             try #require(frames < 2000)
         }
         #expect(game.eggs.eggs[egg].mode == .fall)
-        while game.eggs.eggs[egg].mode == .fall { game.update(dt, Controls(fire: true)) }
+        while game.eggs.eggs[egg].mode == .fall { game.update(dt, .fire) }
         #expect(game.eggs.eggs[egg].mode == .rest)
         #expect(game.eggs.eggs[egg].y == Egg.baseY)
     }
@@ -70,7 +70,7 @@ import Testing
             var entered = Set<Int>()
             var seconds: Float = 0
             while !game.isOver && seconds < 600 {
-                game.update(dt, Controls())
+                game.update(dt, [])
                 seconds += dt
                 for (i, grabber) in game.enemies.grabbers.grabbers.enumerated() {
                     guard grabber.mode == .swooping || grabber.mode == .tracking else {
@@ -96,7 +96,7 @@ import Testing
         func climbSpeed(at y: Float) throws -> Float {
             for _ in 0..<100_000 {
                 let before = game.eggs.eggs
-                game.update(dt, Controls())
+                game.update(dt, [])
                 if let i = before.indices.first(where: { before[$0].mode == .grab && before[$0].y < y }) {
                     return (before[i].y - game.eggs.eggs[i].y) / dt
                 }
