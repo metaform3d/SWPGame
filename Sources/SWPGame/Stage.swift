@@ -1,4 +1,5 @@
 import Jynx
+import Observation
 
 /// The game on screen: a layer of sprites, over lines and text drawn directly. Both use the
 /// game's coordinates, scaled to fit the window.
@@ -19,7 +20,7 @@ final class Stage {
     init(_ context: AppContext) {
         self.context = context
         canvas = Canvas(gpu: context.gpu)
-        sprites = SpriteLayer(context: context)
+        sprites = SpriteLayer(context: context, placement: FieldPlacement())
         context.addLayer(sprites)
 
         let assets = Assets(context)
@@ -51,15 +52,6 @@ final class Stage {
             sprites.add(.grabber(i), sprite: Sprite(texture: grabber, pivotX: 0.5, pivotY: 0.9), info: SpriteInfo(x: 0, y: 0))
         }
         isLoaded = true
-    }
-
-    /// Makes the whole field as big as fits in the middle of the window.
-    func fit() {
-        let width = Double(Game.width), height = Double(Game.height)
-        let unitsPerPixel = max(width / Double(max(context.width, 1)), height / Double(max(context.height, 1)))
-        sprites.placement = LayerPlacement(
-            size: .fixed(width: width / unitsPerPixel, height: height / unitsPerPixel),
-            pin: .middleCenter, scale: unitsPerPixel)
     }
 
     /// Moves the sprites to where the game has them.
@@ -107,6 +99,17 @@ final class Stage {
             }
         }
         frame.renderPass(clear: Color(hex: 0x0F1299)) { canvas.render(in: $0) }
+    }
+}
+
+/// The whole field, as big as fits in the middle of the window.
+@Observable
+final class FieldPlacement: LayerPlacement {
+    func place(in parent: Rect) -> LayerGeometry {
+        let width = Double(Game.width), height = Double(Game.height)
+        let unitsPerPixel = max(width / parent.width, height / parent.height)
+        return AnchoredPlacement(size: .fixed(width: width / unitsPerPixel, height: height / unitsPerPixel),
+                                 pin: .middleCenter, scale: unitsPerPixel).place(in: parent)
     }
 }
 

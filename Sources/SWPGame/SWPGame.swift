@@ -24,7 +24,6 @@ struct SWPGame: App {
     }
 
     mutating func update(_ time: FrameTime) {
-        stage.fit()
         guard stage.isLoaded else { return }
         game.update(Float(time.step), controls.current)
         stage.show(game)
