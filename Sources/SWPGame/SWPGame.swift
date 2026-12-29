@@ -26,8 +26,7 @@ struct SWPGame: App {
     mutating func update(_ time: FrameTime) {
         stage.fit()
         guard stage.isLoaded else { return }
-        // The cap keeps things from jumping after a pause, such as a hidden browser tab.
-        game.update(Float(min(time.delta, 0.2)), controls.current)
+        game.update(Float(time.step), controls.current)
         stage.show(game)
     }
 

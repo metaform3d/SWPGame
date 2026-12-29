@@ -120,10 +120,3 @@ extension Path {
         }
     }
 }
-
-extension Sprite {
-    /// A whole texture, with its pivot at a fraction of its width and height.
-    init(texture: GPUTexture, pivotX: Double, pivotY: Double) {
-        self.init(texture: texture, originX: pivotX * Double(texture.width), originY: pivotY * Double(texture.height))
-    }
-}
